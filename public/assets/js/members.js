@@ -506,7 +506,7 @@ function gate() {
   if (!P) return screen(`<p class="mute">Akoonkaaga waa la diyaarinayaa…</p><button class="btn ghost" data-act="out">Ka bax</button>`);
   if (P.accountStatus === "suspended" || P.accountStatus === "removed") { resetChat(); return screen(`<h1>${P.applicationStatus === "rejected" && P.accountStatus === "removed" ? "Codsiga waa la diiday" : P.accountStatus === "suspended" ? "Akoonka waa la hakiyay" : "Akoonka waa la xiray"}</h1><p>${P.applicationStatus === "rejected" && P.accountStatus === "removed" ? "Maamuluhu ma uusan ansixin codsiga gelitaanka. Diiwaanka xubinnimada lama tirtirin; la xiriir maamulka haddii aad u baahan tahay faahfaahin." : "Ma geli kartid bogga xubnaha. La xiriir maamulaha iskaashatada haddii aad u baahan tahay in akoonka dib loo furo."}</p><button class="btn ghost" data-act="out">Ka bax</button>`); }
   if (can("pending")) { resetChat(); return screen(`<h1>Waa la sugayaa</h1><p>Maamulaha sare ayaa akoonkaaga ogolaanaya. Marka la ogolaado, halkan ayaad ka arki doontaa xisaabta.</p><button class="btn ghost" data-act="out">Ka bax</button>`); }
-  if (!started) { started = true; watch(["members", "tx", "memberNotices", "publicNotices", "lineage", ...(canContact() ? ["contacts"] : []), ...(canOut() ? ["smslog"] : []), { col: "memberLineage", where: ["memberId", "==", P.memberId || U.uid] }, { col: "lineageRequests", where: ["requestedByUid", "==", U.uid] }, { col: "inbox", where: ["uid", "==", U.uid] }, ...(isRegistrar() ? [{ col: "editRequests", where: ["requested_by_user_id", "==", U.uid] }] : [])], () => render(), () => { flash = "Xogta lama heli karo. Hubi ogolaanshahaaga."; render(true); }); }
+  if (!started) { started = true; watch(["members", "tx", "memberNotices", "publicNotices", "lineage", ...(canContact() ? ["contacts"] : []), ...(canOut() ? ["smslog"] : []), ...(canOut() ? ["memberLineage"] : [{ col: "memberLineage", where: ["memberId", "==", P.memberId || U.uid] }]), ...(can("admin") ? ["lineageRequests"] : [{ col: "lineageRequests", where: ["requestedByUid", "==", U.uid] }]), { col: "inbox", where: ["uid", "==", U.uid] }, ...(isRegistrar() ? [{ col: "editRequests", where: ["requested_by_user_id", "==", U.uid] }] : [])], () => render(), () => { flash = "Xogta lama heli karo. Hubi ogolaanshahaaga."; render(true); }); }
   render(true);
 }
 
@@ -573,15 +573,18 @@ function mine() {
   const m = D.members.find((x) => x.id === P.memberId);
   if (!m) return `<div class="card"><small>Xisaabtayda</small><p>Akoonkaaga weli lama xiriirin xubin. Weydii maamulaha sare inuu ku xiriiriyo.</p></div>`;
   const c = D.cfg, all = sum("in", D.tx.filter((x) => x.party === m.id)), paid = memIn(D, m.id);
+  const link = (D.memberLineage || []).find((x) => x.memberId === m.id);
+  const node = link ? (D.lineage || []).find((x) => x.id === link.lineageId) : null;
+  const lineage = node ? pathLabel(node.id, byId(D.lineage || [])) : "";
   const st = c.dueAmt > 0 ? (paid >= c.dueAmt ? `<span class="chip ok">✓ Waa bixiyay</span>` : `<span class="chip bad">Dhiman ${money(D, c.dueAmt - paid)}${c.dueDate ? " · ilaa " + esc(c.dueDate) : ""}</span>`) : "";
   const fam = m.family ? sum("in", D.tx.filter((x) => D.members.find((z) => z.id === x.party)?.family === m.family)) : 0;
-  return `<div class="card"><small>Xisaabtayda</small><b class="big">${esc(m.name)}</b><div class="two"><div><small>Wadarta aan bixiyay</small><b class="inc">${money(D, all)}</b></div>${m.family ? `<div><small>Qoyska ${esc(m.family)}</small><b>${money(D, fam)}</b></div>` : ""}</div>${st ? `<div class="acts">${st}</div>` : ""}</div>`;
+  return `<div class="card"><small>Xisaabtayda</small><b class="big">${esc(m.name)}</b><div class="two"><div><small>Wadarta aan bixiyay</small><b class="inc">${money(D, all)}</b></div>${m.family ? `<div><small>Qoyska ${esc(m.family)}</small><b>${money(D, fam)}</b></div>` : ""}</div>${lineage ? `<p><small>Abtirsiinta</small><br><b>${esc(lineage)}</b></p>` : '<p class="hint">Abtirsiinta weli lama kaydin.</p>'}${st ? `<div class="acts">${st}</div>` : ""}</div>`;
 }
 
 function home() {
   const i = sum("in", D.tx), e = sum("out", D.tx);
   const verifiedRoles = roleNames(P).map((r) => `<span class="chip ok">✓ ${esc(r)} · La xaqiijiyay</span>`).join("");
-  return `${stmtEntry()}<section class="hero"><small>Hadhaagga hadda</small><strong>${money(D, i - e)}</strong><div class="two"><div><small>Soo gashay</small><b>${money(D, i)}</b></div><div><small>Baxay</small><b>${money(D, e)}</b></div></div><div class="ratio" role="img" aria-label="${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}% dakhliga ayaa la isticmaalay"><i style="width:${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}%"></i></div><small class="rlab">${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}% dakhliga ayaa la isticmaalay</small></section><div class="acts"><span class="hint">Doorarka maamulka kuu xaqiijiyay:</span>${verifiedRoles}</div><div class="qa">${canIn() ? `<button class="qa-i g" data-go="receive">${ic("coins")}<span>Qabo lacagta</span></button>` : ""}${canPay() ? `<button class="qa-i y" data-go="pay">${ic("wallet")}<span>Bixi lacagtaada</span></button>` : ""}${canChat() ? `<button class="qa-i b" data-tab="chat">${ic("chat")}<span>Wada sheekeysi</span></button>` : ""}<button class="qa-i r" data-tab="feed">${ic("act")}<span>Dhaqdhaqaaqyada</span></button></div>${canOut() && late(D) ? `<button class="alert" data-go="due">⚠ ${unpaid(D).length} xubnood ma bixin lacagtii waqtigeedu dhammaaday</button>` : ""}<details class="card member-home-detail"><summary>Xisaabtayda</summary>${mine()}</details>${accountBox()}`;
+  return `${stmtEntry()}<section class="hero"><small>Hadhaagga hadda</small><strong>${money(D, i - e)}</strong><div class="two"><div><small>Soo gashay</small><b>${money(D, i)}</b></div><div><small>Baxay</small><b>${money(D, e)}</b></div></div><div class="ratio" role="img" aria-label="${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}% dakhliga ayaa la isticmaalay"><i style="width:${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}%"></i></div><small class="rlab">${i > 0 ? Math.min(100, Math.round((e / i) * 100)) : 0}% dakhliga ayaa la isticmaalay</small></section><div class="acts"><span class="hint">Doorarka maamulka kuu xaqiijiyay:</span>${verifiedRoles}</div><div class="qa">${canIn() ? `<button class="qa-i g" data-go="receive">${ic("coins")}<span>Qabo lacagta</span></button>` : ""}${canPay() ? `<button class="qa-i y" data-go="pay">${ic("wallet")}<span>Bixi lacagtaada</span></button>` : ""}${canChat() ? `<button class="qa-i b" data-tab="chat">${ic("chat")}<span>Wada sheekeysi</span></button>` : ""}<button class="qa-i r" data-tab="feed">${ic("act")}<span>Dhaqdhaqaaqyada</span></button><button class="qa-i b" data-go="lineage">${ic("users")}<span>Abtirsiintayda</span></button></div>${canOut() && late(D) ? `<button class="alert" data-go="due">⚠ ${unpaid(D).length} xubnood ma bixin lacagtii waqtigeedu dhammaaday</button>` : ""}<details class="card member-home-detail"><summary>Xisaabtayda</summary>${mine()}</details>${accountBox()}`;
 }
 
 function accountBox() {
@@ -711,7 +714,10 @@ function memberGroupList() {
     const contributionTotal = members.reduce((sumForGroup, member) => sumForGroup + total(member.id), 0);
     return `<details class="member-family-group"><summary><b>${esc(name)}</b><span>${members.length} xubnood · ${money(D, contributionTotal)}</span></summary><div class="card list">${members.map((m) => {
       const paid = memIn(D, m.id), owed = Math.max(0, Number(c.dueAmt) - paid);
-      return `<div class="it"><div class="av ${c.dueAmt > 0 && owed === 0 ? "inc" : c.dueAmt > 0 ? "exp" : ""}">${esc(initials(m.name))}</div><div class="tx"><b>${esc(m.name)}</b><small>Wadarta qaaraanka: ${money(D, total(m.id))}</small>${c.dueAmt > 0 ? `<small>Waajibka: la bixiyay ${money(D, paid)} · dhiman ${money(D, owed)}</small><span class="chip ${owed === 0 ? "ok" : "bad"}">${owed === 0 ? "Bixiyay" : c.dueDate && late(D) ? "Waqtigu dhaafay" : "Aan bixin"}</span>` : '<small class="mute">Lacag waajib ah wali lama dejin</small>'}</div></div>`;
+      const link = (D.memberLineage || []).find((x) => x.memberId === m.id);
+      const node = link ? (D.lineage || []).find((x) => x.id === link.lineageId) : null;
+      const lineage = node ? pathLabel(node.id, byId(D.lineage || [])) : "";
+      return `<div class="it"><div class="av ${c.dueAmt > 0 && owed === 0 ? "inc" : c.dueAmt > 0 ? "exp" : ""}">${esc(initials(m.name))}</div><div class="tx"><b>${esc(m.name)}</b><small>Wadarta qaaraanka: ${money(D, total(m.id))}</small>${lineage ? `<small><b>Abtirsiin:</b> ${esc(lineage)}</small>` : '<small class="mute">Abtirsiin weli lama kaydin</small>'}${c.dueAmt > 0 ? `<small>Waajibka: la bixiyay ${money(D, paid)} · dhiman ${money(D, owed)}</small><span class="chip ${owed === 0 ? "ok" : "bad"}">${owed === 0 ? "Bixiyay" : c.dueDate && late(D) ? "Waqtigu dhaafay" : "Aan bixin"}</span>` : '<small class="mute">Lacag waajib ah wali lama dejin</small>'}</div></div>`;
     }).join("")}</div></details>`;
   }).join("") || `<p class="empty">${query ? "Xubinta aad raadisay lama helin." : "Weli xubin ma jirto."}</p>`;
 }
@@ -750,6 +756,7 @@ root.addEventListener("click", (e) => {
   else if (s.go) {
     if (s.go === "receive") { tab = "add"; mode = "in"; }
     else if (s.go === "collect") { tab = "add"; mode = "wallet"; }
+    else if (s.go === "lineage") { tab = "mem"; sec = "lin"; }
     else if (s.go === "due" || s.go === "dues") { tab = "mem"; sec = "report"; }
     else if (s.go === "stmt") { tab = "stmt"; if (!stm.data && !stm.busy) loadStatement(); }
     else tab = s.go;

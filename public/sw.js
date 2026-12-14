@@ -1,4 +1,4 @@
-const V = "iskudan-v65";
+const V = "iskudan-v66";
 const FIREBASE_MODULE_ROOT = "https://www.gstatic.com/firebasejs/10.14.1/";
 const FIREBASE_MODULES = [
   "firebase-app.js",
