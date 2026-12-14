@@ -7,6 +7,7 @@ import { reportView, shareText } from "./reports.js";
 import { ms, inboxItems, notifyButtons, bellPanel, envelopePanel, markRead, printReceipt } from "./notify-ui.js?v=23";
 import { screen as S, authForm, submitAuth, passwordResetForm, submitPasswordReset, signup, saveProfile } from "./auth-ui.js?v=4";
 import { applyLanguage, getLanguage, languageOptions, languageLocale, normalizeLanguage, setLanguage } from "./i18n.js?v=3";
+import { byId, pathLabel, childrenMap, searchNodes } from "./lineage-core.js";
 
 // Member reports are available to all approved accounts; contact details and write actions stay role-gated.
 const root = $("#app"), screen = (h) => S(root, h);
@@ -505,7 +506,7 @@ function gate() {
   if (!P) return screen(`<p class="mute">Akoonkaaga waa la diyaarinayaa…</p><button class="btn ghost" data-act="out">Ka bax</button>`);
   if (P.accountStatus === "suspended" || P.accountStatus === "removed") { resetChat(); return screen(`<h1>${P.applicationStatus === "rejected" && P.accountStatus === "removed" ? "Codsiga waa la diiday" : P.accountStatus === "suspended" ? "Akoonka waa la hakiyay" : "Akoonka waa la xiray"}</h1><p>${P.applicationStatus === "rejected" && P.accountStatus === "removed" ? "Maamuluhu ma uusan ansixin codsiga gelitaanka. Diiwaanka xubinnimada lama tirtirin; la xiriir maamulka haddii aad u baahan tahay faahfaahin." : "Ma geli kartid bogga xubnaha. La xiriir maamulaha iskaashatada haddii aad u baahan tahay in akoonka dib loo furo."}</p><button class="btn ghost" data-act="out">Ka bax</button>`); }
   if (can("pending")) { resetChat(); return screen(`<h1>Waa la sugayaa</h1><p>Maamulaha sare ayaa akoonkaaga ogolaanaya. Marka la ogolaado, halkan ayaad ka arki doontaa xisaabta.</p><button class="btn ghost" data-act="out">Ka bax</button>`); }
-  if (!started) { started = true; watch(["members", "tx", "memberNotices", "publicNotices", ...(canContact() ? ["contacts"] : []), ...(canOut() ? ["smslog"] : []), { col: "inbox", where: ["uid", "==", U.uid] }, ...(isRegistrar() ? [{ col: "editRequests", where: ["requested_by_user_id", "==", U.uid] }] : [])], () => render(), () => { flash = "Xogta lama heli karo. Hubi ogolaanshahaaga."; render(true); }); }
+  if (!started) { started = true; watch(["members", "tx", "memberNotices", "publicNotices", "lineage", ...(canContact() ? ["contacts"] : []), ...(canOut() ? ["smslog"] : []), { col: "memberLineage", where: ["memberId", "==", P.memberId || U.uid] }, { col: "lineageRequests", where: ["requestedByUid", "==", U.uid] }, { col: "inbox", where: ["uid", "==", U.uid] }, ...(isRegistrar() ? [{ col: "editRequests", where: ["requested_by_user_id", "==", U.uid] }] : [])], () => render(), () => { flash = "Xogta lama heli karo. Hubi ogolaanshahaaga."; render(true); }); }
   render(true);
 }
 
@@ -669,8 +670,23 @@ function evView() {
 
 function memView() {
   const t = canOut();
-  const seg = t ? `<div class="seg"><button data-sec="list" aria-pressed="${sec === "list"}">Liiska</button><button data-sec="due" aria-pressed="${sec === "due"}">Xusuusin${late(D) ? " ⚠" : ""}</button></div>` : "";
-  return `<h2>Xubnaha iyo qoysaska</h2>${seg}${t && sec === "due" ? dueView() : listView()}`;
+  const seg = `<div class="seg ${t ? "three" : "two"}"><button data-sec="list" aria-pressed="${sec === "list"}">Liiska</button><button data-sec="lin" aria-pressed="${sec === "lin"}">Abtirsiin</button>${t ? `<button data-sec="due" aria-pressed="${sec === "due"}">Xusuusin${late(D) ? " ⚠" : ""}</button>` : ""}</div>`;
+  return `<h2>Xubnaha iyo qoysaska</h2>${seg}${sec === "due" && t ? dueView() : sec === "lin" ? lineageView() : listView()}`;
+}
+
+function lineageView() {
+  const nodes = D.lineage || [];
+  const map = byId(nodes);
+  const own = D.memberLineage.find((x) => x.memberId === P.memberId) || null;
+  const ownNode = own ? map.get(own.lineageId) : null;
+  const ownMember = D.members.find((m) => m.id === P.memberId);
+  const choices = nodes.filter((n) => (n.status || "approved") === "approved").sort((a, b) => pathLabel(a.id, map).localeCompare(pathLabel(b.id, map), "so"));
+  const path = ownNode ? pathLabel(ownNode.id, map) : "";
+  const requests = (D.lineageRequests || []).sort((a, b) => (b.requestedAt?.toMillis?.() || 0) - (a.requestedAt?.toMillis?.() || 0)).slice(0, 5);
+  const linkForm = ownMember ? `<form id="lin-member-form" class="card form"><h3>Abtirsiintayda</h3>${path ? `<p class="hint"><b>La xiriiyay:</b> ${esc(path)}</p>` : '<p class="hint">Akoonkaan weli ma laha abtirsi la xidhay. Dooro magacaaga ama awoowahaaga iyo qabiilka uu ka yimi.</p>'}<label>Magaca geedka<select name="lineageId" required><option value="" disabled${!ownNode ? " selected" : ""}>Dooro abtirsiin</option>${choices.map((n) => `<option value="${esc(n.id)}"${ownNode?.id === n.id ? " selected" : ""}>${esc(pathLabel(n.id, map))}</option>`).join("")}</select></label><button class="btn"${choices.length ? "" : " disabled"}>${ownNode ? "Cusboonaysii abtirsiinta" : "Kaydi abtirsiinta"}</button></form>` : '<div class="card"><p>Akoonkaaga weli lama xiriirin xubin. Weydii maamulaha inuu ku xiriiriyo.</p></div>';
+  const requestForm = `<form id="lin-request-form" class="card form"><h3>Magac ka maqan geedka?</h3><p class="hint">Codsi u dir maamulaha si magacaaga ama abtirsiintii lagaaga maqan lagu daro.</p><label>Magaca la rabo<input name="name" maxlength="60" required placeholder="Magaca, qolo, ama fure"></label><label>Faahfaahin (ikhtiyaari)<input name="details" maxlength="300" placeholder="Awoowaha, aabaha, ama xiriirka"></label><button class="btn ghost">Codso</button></form>`;
+  const requestList = requests.length ? `<div class="card list"><h3>Codsiyadayda</h3>${requests.map((r) => `<div class="it"><div class="tx"><b>${esc(r.name)}</b><small>${esc(r.details || "")}</small></div><span class="chip ${r.status === "approved" ? "ok" : r.status === "rejected" ? "bad" : ""}">${esc(r.status === "approved" ? "La ogolaaday" : r.status === "rejected" ? "La diiday" : "Sugaya")}</span></div>`).join("")}</div>` : "";
+  return `${linkForm}${requestForm}${requestList}${nodes.length ? '<p class="hint">Abtirsiinta waxaa maamula <b>tab Abtirsiin</b> ee bogga maamulka.</p>' : '<p class="empty">Maamuluhu weli geed abtirsi ah ma dulin. Weli waxaad codsan kartaa in magacyada lagu daro.</p>'}`;
 }
 
 function listView() {
@@ -877,6 +893,33 @@ root.addEventListener("submit", (e) => {
     if (d.tel.trim()) set("contacts", id, { tel: d.tel.trim() }).catch(deny);
     logit(P, U.uid, "Xubin cusub", d.name.trim());
     flash = "Xubinta waa la daray ✓"; render(true);
+  } else if (f.id === "lin-member-form") {
+    if (!P.memberId) { flash = "Akoonkaaga weli lama xiriirin xubin."; render(true); return; }
+    const lineageId = String(d.lineageId || "");
+    const node = (D.lineage || []).find((n) => n.id === lineageId);
+    if (!node) { flash = "Dooro abtirsiin liiska ku jirta."; render(true); return; }
+    set("memberLineage", P.memberId, {
+      memberId: P.memberId,
+      lineageId,
+      status: "approved",
+      linkedByUid: U.uid,
+      linkedAt: F.serverTimestamp(),
+      updatedAt: F.serverTimestamp()
+    }).then(() => { logit(P, U.uid, "Abtirsiin: xiriir", `${P.memberId} -> ${node.name}`); flash = "Abtirsiinta waa la kaydiyay ✓"; render(true); })
+      .catch(() => { flash = "Abtirsiinta lama kaydin karin. Hubi internetka iyo ogolaanshahaaga."; render(true); });
+  } else if (f.id === "lin-request-form") {
+    const name = String(d.name || "").trim();
+    if (!name) { flash = "Geli magaca la rabo."; render(true); return; }
+    add("lineageRequests", {
+      name: name.slice(0, 60),
+      details: String(d.details || "").trim().slice(0, 300),
+      memberId: P.memberId || "",
+      requestedByUid: U.uid,
+      requestedByName: P.name || "",
+      status: "pending",
+      requestedAt: F.serverTimestamp()
+    }).then(() => { flash = "Codsiga abtirsiinta waa la diray ✓"; render(true); })
+      .catch(() => { flash = "Codsiga lama dirin karin. Hubi internetka."; render(true); });
   } else if (f.id === "pwf") {
     const cu = auth.currentUser;
     A.reauthenticateWithCredential(cu, A.EmailAuthProvider.credential(cu.email, d.cur)).then(() => A.updatePassword(cu, d.nw))

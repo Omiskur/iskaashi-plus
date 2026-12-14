@@ -1,7 +1,7 @@
 import { db, F } from "./firebase.js";
 import { defaultCfg } from "./common.js";
 
-export const D = { cfg: { ...defaultCfg }, members: [], tx: [], users: [], log: [], payments: [], smslog: [], memberNotices: [], publicNotices: [], appointments: [], editRequests: [], lineage: [], inbox: [], contacts: {} };
+export const D = { cfg: { ...defaultCfg }, members: [], tx: [], users: [], log: [], payments: [], smslog: [], memberNotices: [], publicNotices: [], appointments: [], editRequests: [], lineage: [], memberLineage: [], lineageRequests: [], inbox: [], contacts: {} };
 const subs = [];
 
 // Phone numbers are stored in `contacts/{memberId}` (readable by treasurer/admin only) and merged into D.members.tel here.
@@ -19,7 +19,7 @@ export function watch(cols, onChange, onError) {
   });
   subs.push(F.onSnapshot(F.doc(db, "settings", "main"), (s) => { D.cfg = { ...defaultCfg, ...(s.data() || {}) }; onChange(); }, onError));
 }
-export const stop = () => { subs.splice(0).forEach((u) => u()); Object.assign(D, { cfg: { ...defaultCfg }, members: [], tx: [], users: [], log: [], payments: [], smslog: [], memberNotices: [], publicNotices: [], appointments: [], editRequests: [], lineage: [], inbox: [], contacts: {} }); };
+export const stop = () => { subs.splice(0).forEach((u) => u()); Object.assign(D, { cfg: { ...defaultCfg }, members: [], tx: [], users: [], log: [], payments: [], smslog: [], memberNotices: [], publicNotices: [], appointments: [], editRequests: [], lineage: [], memberLineage: [], lineageRequests: [], inbox: [], contacts: {} }); };
 export const add = (c, o) => F.addDoc(F.collection(db, c), o);
 export const set = (c, id, o, merge = false) => F.setDoc(F.doc(db, c, id), o, { merge });
 export const del = (c, id) => F.deleteDoc(F.doc(db, c, id));
