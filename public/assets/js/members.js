@@ -510,7 +510,7 @@ function gate() {
   render(true);
 }
 
-const getTabs = () => [["home", "Guud", "home"], ...(canIn() || canRecordExpense() ? [["add", "Ku dar", "coins"]] : []), ...(canSendNotices() ? [["notice", "Ogeysiis", "bell"]] : []), ["feed", "Dhaqaaq", "act"], ...(canChat() ? [["chat", "Chat", "chat"]] : []), ["ev", "Qaaraan", "heart"], ["mem", "Xubnaha", "users"], ["rep", "Warbixin", "doc"]];
+const getTabs = () => [["home", "Guud", "home"], ...(canIn() || canRecordExpense() ? [["add", "Ku dar", "coins"]] : []), ...(canSendNotices() ? [["notice", "Ogeysiis", "bell"]] : []), ["feed", "Dhaqaaq", "act"], ...(canChat() ? [["chat", "Chat", "chat"]] : []), ["ev", "Qaaraan", "heart"], ["mem", "Xubnaha", "users"], ["lin", "Abtirsiin", "users"], ["rep", "Warbixin", "doc"]];
 
 function render(force) {
   applyTheme(D?.cfg?.theme);
@@ -540,7 +540,7 @@ function render(force) {
   const tabs = getTabs();
   if (tab === "chat" && !canChat()) { stopChat(); tab = "home"; }
   if (tab !== "pay" && !(tab === "stmt" && P.memberId) && !tabs.some((t) => t[0] === tab)) tab = "home";
-  const view = { home, pay: payView, add: addView, notice: noticeView, feed, chat: chatView, ev: evView, mem: memView, rep: () => reportView(D, rs, { canOthers: canPrintOthers(P) }), stmt: stmtView }[tab]();
+  const view = { home, pay: payView, add: addView, notice: noticeView, feed, chat: chatView, ev: evView, mem: memView, lin: lineageView, rep: () => reportView(D, rs, { canOthers: canPrintOthers(P) }), stmt: stmtView }[tab]();
   const bellItems = bellList(noticeSeen()), noticeUnread = bellItems.filter((i) => i.unread).length;
   const msgs = inboxItems(D.inbox, ["receipt", "reminder"]), envUnread = msgs.filter((i) => i.unread).length;
   const memberName = profileDisplayName(P, D.members);
