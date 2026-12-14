@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="so">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Iskudan"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b3d3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+
+<script>try{var t=localStorage.getItem("iskudan-theme");if(t)document.documentElement.setAttribute("data-theme",t);var l=localStorage.getItem("iskudan-language");if(["so","en","ar"].includes(l)){document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}}catch(e){}</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/app.css?v=7">
+<title>Iskudan</title>
+</head>
+<body>
+<div class="front">
+<label class="language-select front-language"><span>Luqadda app-ka</span><select data-language aria-label="Luqadda app-ka"><option value="so">Soomaali</option><option value="en">English</option><option value="ar">العربية</option></select></label>
+<section class="front-hero">
+<div class="logo gold"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/></svg></div>
+<h1>Iskudan</h1>
+<p class="tag">Tabaruc, iskaashato iyo suuq &mdash; hal meel.</p>
+<div class="pillars"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>Tabaruc</span><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.5a3.5 3.5 0 010 6.5M18.5 14.5c2 .7 3 2.6 3 5.5"/></svg>Iskaashato</span><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-5h4v5"/></svg>Suuq</span></div>
+</section>
+<div class="card front-card">
+<div class="landing">
+<a class="btn" href="xubin/"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 4.5a3.5 3.5 0 010 6.5M18.5 14.5c2 .7 3 2.6 3 5.5"/></svg><span>Bogga Xubnaha (gal)</span></a>
+<a class="btn ghost" href="xubin/?register=1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Akoon cusub samee</span></a>
+<a class="btn ghost" href="dadweyne/"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span>Bogga Dadweynaha (daawasho)</span></a>
+</div>
+<p class="hint" style="text-align:center;margin:14px 0 0">Xubnaha waxay gali karaan si ay u shaqeeyaan sida doorkooda ah. Dadweynuhu wuxuu arki karaa warbixinta guud oo keliya.</p>
+</div>
+</div>
+<script src="assets/js/offline.js?v=2" defer></script>
+<script type="module">
+import { applyLanguage, getLanguage } from "./assets/js/i18n.js?v=3";
+const select = document.querySelector("[data-language]");
+select.value = getLanguage();
+applyLanguage(select.value, document);
+select.addEventListener("change", () => applyLanguage(select.value, document));
+</script>
+</body>
+</html>

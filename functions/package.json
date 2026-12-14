@@ -1,0 +1,14 @@
+{
+  "name": "iskaashato-functions",
+  "private": true,
+  "engines": { "node": "22" },
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.js && node test.functions.js && node ../tests/front.test.mjs && node ../tests/lineage.test.mjs",
+    "seed:emulator": "node seed-emulator.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}
